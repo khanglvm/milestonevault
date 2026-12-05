@@ -1,0 +1,6 @@
+.gnokey/
+.tools/
+node_modules/
+.DS_Store
+*.log
+.gnodev/

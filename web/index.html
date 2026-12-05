@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MilestoneVault · milestone escrow on Gno.land</title>
+<meta name="description" content="Escrow for grants, bounties and freelance work on Gno.land. Each milestone pays out only when a quorum of reviewers approves it.">
+<style>
+:root {
+  --bg-l: #f8f8f5; --bg-d: #0e1110;
+  --surface-l: #ffffff; --surface-d: #151918;
+  --sunken-l: #f1f2ee; --sunken-d: #1b201e;
+  --line-l: #e2e4de; --line-d: #28302d;
+  --text-l: #131615; --text-d: #e7ebe9;
+  --muted-l: #5a635e; --muted-d: #9ba49f;
+  --accent-l: #0d6b4e; --accent-d: #52d3a3;
+  --accent-ink-l: #ffffff; --accent-ink-d: #052419;
+  --warn-l: #9a5800; --warn-d: #f0b45c;
+  --danger-l: #b3261e; --danger-d: #ff8e84;
+  --info-l: #1f4fd1; --info-d: #8fb5ff;
+
+  --bg: var(--bg-l); --surface: var(--surface-l); --sunken: var(--sunken-l); --line: var(--line-l);
+  --text: var(--text-l); --muted: var(--muted-l); --accent: var(--accent-l); --accent-ink: var(--accent-ink-l);
+  --warn: var(--warn-l); --danger: var(--danger-l); --info: var(--info-l);
+  @media (prefers-color-scheme: dark) {
+    --bg: var(--bg-d); --surface: var(--surface-d); --sunken: var(--sunken-d); --line: var(--line-d);
+    --text: var(--text-d); --muted: var(--muted-d); --accent: var(--accent-d); --accent-ink: var(--accent-ink-d);
+    --warn: var(--warn-d); --danger: var(--danger-d); --info: var(--info-d);
+  }
+  @supports (color: light-dark(white, black)) {
+    --bg: light-dark(var(--bg-l), var(--bg-d)); --surface: light-dark(var(--surface-l), var(--surface-d));
+    --sunken: light-dark(var(--sunken-l), var(--sunken-d)); --line: light-dark(var(--line-l), var(--line-d));
+    --text: light-dark(var(--text-l), var(--text-d)); --muted: light-dark(var(--muted-l), var(--muted-d));
+    --accent: light-dark(var(--accent-l), var(--accent-d)); --accent-ink: light-dark(var(--accent-ink-l), var(--accent-ink-d));
+    --warn: light-dark(var(--warn-l), var(--warn-d)); --danger: light-dark(var(--danger-l), var(--danger-d));
+    --info: light-dark(var(--info-l), var(--info-d));
+  }
+  color-scheme: light dark;
+  accent-color: var(--accent);
+  --radius: 10px;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--text); font: 16px/1.55 var(--sans); -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; margin: 0; }
+p { text-wrap: pretty; }
+code, pre, .num { font-family: var(--mono); }
+.num { font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* header */
+.top { border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 5; }
+.top .wrap { display: flex; align-items: center; gap: 24px; min-height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; color: var(--text); text-decoration: none; letter-spacing: -0.01em; }
+.brand svg { width: 26px; height: 26px; }
+.top nav { display: flex; gap: 20px; margin-left: auto; font-size: 15px; }
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a:hover { color: var(--text); }
+
+/* hero */
+.hero { padding-block: 64px 40px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; align-items: end; }
+.hero h1 { font-size: clamp(32px, 4.6vw, 52px); letter-spacing: -0.025em; font-weight: 700; }
+.hero p { color: var(--muted); font-size: 18px; margin: 18px 0 28px; max-width: 56ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 500 15px var(--sans); text-decoration: none; cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.small { min-height: 32px; padding: 0 10px; font-size: 14px; }
+
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.stats div { padding: 18px 20px; border-top: 1px solid var(--line); }
+.stats div:nth-child(-n+2) { border-top: 0; }
+.stats div:nth-child(even) { border-left: 1px solid var(--line); }
+.stats dt { color: var(--muted); font-size: 14px; }
+.stats dd { margin: 4px 0 0; font: 600 22px var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.chainline { grid-column: 1 / -1; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.chainline dd { font: 13px var(--mono); margin: 0; letter-spacing: 0; }
+
+/* sections */
+section.block { padding: 48px 0; border-top: 1px solid var(--line); }
+section.block > .wrap > h2 { font-size: 26px; letter-spacing: -0.015em; margin-bottom: 20px; }
+
+/* inspector controls */
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 6px 14px; font-size: 14px; color: var(--muted); }
+.seg label + label span { border-left: 1px solid var(--line); }
+.seg input:checked + span { background: var(--sunken); color: var(--text); font-weight: 600; }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+select, input[type=url] { font: 14px var(--sans); color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-height: 34px; padding: 0 10px; }
+input[type=url] { min-width: 260px; font-family: var(--mono); font-size: 13px; }
+.spacer { flex: 1; }
+
+/* table */
+.table-wrap { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: auto; container-type: inline-size; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px; }
+caption { text-align: left; }
+th, td { text-align: left; padding: 12px 16px; border-top: 1px solid var(--line); vertical-align: middle; }
+thead th { border-top: 0; color: var(--muted); font-weight: 500; font-size: 13px; background: var(--surface); position: sticky; top: 0; }
+td.r, th.r { text-align: right; }
+tbody tr[aria-current="true"] { background: var(--sunken); }
+tbody th a { color: var(--text); font-weight: 600; text-decoration: none; }
+tbody th a:hover { text-decoration: underline; }
+tbody th .id { color: var(--muted); font-weight: 400; margin-right: 6px; font-family: var(--mono); font-size: 13px; }
+@container (width < 640px) {
+  table, thead, tbody, tr, th, td { display: block; }
+  thead { display: none; }
+  tbody tr { padding: 12px 0; border-top: 1px solid var(--line); }
+  tbody tr:first-child { border-top: 0; }
+  th, td { border-top: 0; padding: 4px 16px; }
+  td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
+  td.r { text-align: left; }
+}
+
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; }
+.s-open { color: var(--info); } .s-active, .s-review { color: var(--warn); } .s-completed, .s-released { color: var(--accent); }
+.s-revision { color: var(--danger); } .s-closed, .s-pending { color: var(--muted); }
+
+.meter { display: flex; align-items: center; gap: 10px; min-width: 150px; }
+.meter .track { display: block; flex: 1; height: 6px; border-radius: 3px; background: var(--sunken); overflow: hidden; }
+.meter .fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.meter small { color: var(--muted); font: 13px var(--mono); white-space: nowrap; }
+
+.notice { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 20px; display: flex; gap: 14px; align-items: flex-start; }
+.notice .icon { color: var(--warn); margin-top: 3px; }
+.notice p { margin: 4px 0 12px; color: var(--muted); }
+.muted { color: var(--muted); }
+
+/* detail */
+#detail:empty { display: none; }
+.detail { margin-top: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.detail header { padding: 24px; border-bottom: 1px solid var(--line); display: grid; gap: 14px; }
+.detail h3 { font-size: 22px; letter-spacing: -0.01em; }
+.detail .facts { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 14px; }
+.detail .body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.detail .main { padding: 8px 24px 24px; border-right: 1px solid var(--line); }
+.detail aside { padding: 8px 24px 24px; }
+.detail h4 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 20px 0 10px; }
+.ms { list-style: none; margin: 0; padding: 0; }
+.ms li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.ms li:first-child { border-top: 0; }
+.ms .icon { margin-top: 2px; }
+.ms .title { font-weight: 600; }
+.ms .amt { font: 14px var(--mono); }
+.ms .sub { grid-column: 2 / -1; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ms .sub a { overflow-wrap: anywhere; }
+.ms .note { grid-column: 2 / -1; font-size: 14px; border-left: 3px solid var(--danger); padding: 4px 10px; background: var(--sunken); border-radius: 0 6px 6px 0; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.audit { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--muted); margin-top: 12px; }
+.audit .icon { color: var(--accent); margin-top: 2px; }
+.steps { display: grid; gap: 12px; }
+.step b { font-size: 14px; }
+.cmd { position: relative; margin-top: 6px; }
+.cmd pre { margin: 0; padding: 12px 48px 12px 12px; background: var(--sunken); border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy { position: absolute; top: 6px; right: 6px; }
+.copy-button { min-inline-size: 30px; min-block-size: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); cursor: pointer; }
+.copy-button:hover { color: var(--text); }
+.copy-button .ok { display: none; }
+.copy-button[data-copied] .ok { display: block; color: var(--accent); }
+.copy-button[data-copied] .cp { display: none; }
+.tip { position: absolute; right: 0; top: -26px; font-size: 12px; background: var(--text); color: var(--bg); padding: 2px 8px; border-radius: 4px; opacity: 0; transition: opacity .15s; pointer-events: none; white-space: nowrap; }
+.tip:not(:empty) { opacity: 1; }
+
+/* how it works */
+.how { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.diagram { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 20px; }
+.diagram svg { width: 100%; height: auto; display: block; }
+.diagram .node rect { fill: var(--sunken); stroke: var(--line); }
+.diagram .node.ok rect { stroke: var(--accent); }
+.diagram .node.end rect { fill: var(--surface); stroke-dasharray: 4 3; }
+.diagram text { fill: var(--text); font: 600 13px var(--sans); }
+.diagram .edge { stroke: var(--muted); fill: none; stroke-width: 1.5; }
+.diagram .lbl { fill: var(--muted); font: 12px var(--sans); }
+.diagram marker path { fill: var(--muted); }
+.rules { display: grid; gap: 18px; margin: 0; }
+.rules dt { font-weight: 650; }
+.rules dd { margin: 4px 0 0; color: var(--muted); }
+
+/* build */
+.build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.build p { color: var(--muted); margin-top: 0; }
+.code { position: relative; }
+.code pre { margin: 0; padding: 16px 48px 16px 16px; background: var(--sunken); border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; line-height: 1.6; overflow: auto; }
+
+footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; }
+footer code { font-size: 13px; }
+
+@media (max-width: 860px) {
+  .hero, .how, .build, .detail .body { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding-top: 40px; gap: 32px; }
+  .detail .main { border-right: 0; border-bottom: 1px solid var(--line); }
+  .top nav a:not(.ext) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Lucide icons (ISC license), inlined as a sprite -->
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
+  <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#" aria-label="MilestoneVault home">
+      <!-- design-slop-ok: drawn-art — logo: product mark, a vault door split into milestone segments -->
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="var(--accent-ink)" stroke-width="2.4" stroke-dasharray="11.5 1.85"/><circle cx="16" cy="16" r="2.6" fill="var(--accent-ink)"/></svg>
+      MilestoneVault
+    </a>
+    <nav aria-label="Sections">
+      <a href="#inspector">Inspector</a>
+      <a href="#how">How it works</a>
+      <a href="#build">Build on it</a>
+      <a class="ext" id="gnoweb-link" href="https://onyx.testnets.gno.land/r/nym-khanglvm001/milestonevault">gnoweb <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Pay open-source work one approved milestone at a time.</h1>
+      <p>The funder locks the whole budget in a Gno.land realm. The builder delivers milestones in order, and each payout moves only when enough reviewers approve it. Anything left unreleased after the deadline goes back to the funder.</p>
+      <div class="actions">
+        <a class="btn primary" href="#inspector">Inspect live vaults</a>
+        <a class="btn" id="hero-gnoweb" href="https://onyx.testnets.gno.land/r/nym-khanglvm001/milestonevault">Open the realm on gnoweb <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+      </div>
+    </div>
+    <dl class="stats" aria-live="polite">
+      <div><dt>Locked now</dt><dd id="st-locked">…</dd></div>
+      <div><dt>Paid to builders</dt><dd id="st-released">…</dd></div>
+      <div><dt>Refunded</dt><dd id="st-refunded">…</dd></div>
+      <div><dt>Vaults</dt><dd id="st-vaults">…</dd></div>
+      <div class="chainline"><dt>Reading from</dt><dd id="st-chain">connecting…</dd></div>
+    </dl>
+  </div>
+
+  <section class="block" id="inspector" aria-labelledby="inspector-h">
+    <div class="wrap">
+      <h2 id="inspector-h">Live vaults</h2>
+      <div class="controls">
+        <label class="sr" for="net">Network</label>
+        <select id="net">
+          <option value="onyx">Onyx testnet (onyx-1)</option>
+          <option value="local">Local gnodev</option>
+          <option value="custom">Custom RPC</option>
+        </select>
+        <label class="sr" for="rpc">RPC endpoint</label>
+        <input id="rpc" type="url" placeholder="https://rpc.example:443" hidden>
+        <fieldset class="seg" id="filter" style="border:0;padding:0;margin:0">
+          <legend class="sr">Filter vaults by state</legend>
+          <label><input type="radio" name="f" value="" checked><span>All</span></label>
+          <label><input type="radio" name="f" value="open"><span>Open</span></label>
+          <label><input type="radio" name="f" value="active"><span>Active</span></label>
+          <label><input type="radio" name="f" value="closed"><span>Closed</span></label>
+        </fieldset>
+        <span class="spacer"></span>
+        <button class="btn small" id="refresh" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+      </div>
+      <div id="list" aria-live="polite"></div>
+      <div id="detail"></div>
+    </div>
+  </section>
+
+  <section class="block" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <h2 id="how-h">How a vault moves</h2>
+      <div class="how">
+        <figure class="diagram" style="margin:0">
+          <!-- design-slop-ok: drawn-art — diagram: the vault and milestone state machine enforced by the escrow package -->
+          <svg viewBox="0 0 560 300" role="img" aria-labelledby="dia-t">
+            <title id="dia-t">Open goes to Active when a builder claims, or to Cancelled if the funder cancels first. In Active, each milestone moves from Pending to In review on submit, back to Revision on a change request, and to Released when the quorum approves. When the last milestone is released the vault is Completed. After the deadline the funder can claw back what is left.</title>
+            <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker></defs>
+            <g class="node"><rect x="10" y="40" width="96" height="40" rx="8"/><text x="58" y="65" text-anchor="middle">Open</text></g>
+            <g class="node"><rect x="10" y="220" width="96" height="40" rx="8"/><text x="58" y="245" text-anchor="middle">Cancelled</text></g>
+            <g class="node"><rect x="168" y="40" width="96" height="40" rx="8"/><text x="216" y="65" text-anchor="middle">Pending</text></g>
+            <g class="node"><rect x="326" y="40" width="96" height="40" rx="8"/><text x="374" y="65" text-anchor="middle">In review</text></g>
+            <g class="node"><rect x="326" y="140" width="96" height="40" rx="8"/><text x="374" y="165" text-anchor="middle">Revision</text></g>
+            <g class="node ok"><rect x="454" y="40" width="96" height="40" rx="8"/><text x="502" y="65" text-anchor="middle">Released</text></g>
+            <g class="node ok"><rect x="454" y="220" width="96" height="40" rx="8"/><text x="502" y="245" text-anchor="middle">Completed</text></g>
+            <g class="node"><rect x="168" y="220" width="120" height="40" rx="8"/><text x="228" y="245" text-anchor="middle">Clawed back</text></g>
+            <path class="edge" marker-end="url(#arr)" d="M106 60H166"/><text class="lbl" x="136" y="52" text-anchor="middle">claim</text>
+            <path class="edge" marker-end="url(#arr)" d="M58 80V218"/><text class="lbl" x="64" y="150">cancel</text>
+            <path class="edge" marker-end="url(#arr)" d="M264 60H324"/><text class="lbl" x="294" y="52" text-anchor="middle">submit</text>
+            <path class="edge" marker-end="url(#arr)" d="M422 60H452"/><text class="lbl" x="437" y="98" text-anchor="middle">M of N</text>
+            <path class="edge" marker-end="url(#arr)" d="M362 80V138"/><text class="lbl" x="355" y="114" text-anchor="end">change request</text>
+            <path class="edge" marker-end="url(#arr)" d="M386 138V82"/><text class="lbl" x="392" y="114">resubmit</text>
+            <path class="edge" marker-end="url(#arr)" d="M502 80V218"/><text class="lbl" x="508" y="150">last one</text>
+            <path class="edge" marker-end="url(#arr)" d="M502 40C502 6 216 6 216 38"/><text class="lbl" x="300" y="31" text-anchor="middle">next milestone</text>
+            <path class="edge" marker-end="url(#arr)" d="M216 80V218"/><text class="lbl" x="222" y="190">deadline</text>
+          </svg>
+        </figure>
+        <dl class="rules">
+          <div><dt>Exact deposit</dt><dd>The funder sends exactly the sum of the milestones, in ugnot, with the create call. Any other amount or denomination is refused.</dd></div>
+          <div><dt>Reviewer quorum</dt><dd>One to seven reviewers and a quorum M. The approval that reaches M pays the milestone in the same transaction. Reviewers can be realms, so a DAO can sit on a panel.</dd></div>
+          <div><dt>Revisions reset the vote</dt><dd>Any reviewer can send a submission back with a note. Approvals collected so far are cleared and the builder resubmits.</dd></div>
+          <div><dt>Fair expiry</dt><dd>After the deadline the funder can reclaim what was not released. Work submitted before the deadline gets 72 more hours of review first.</dd></div>
+          <div><dt>Books checked on every move</dt><dd>Each transition re-checks that amounts add up and that the realm balance covers every open vault. If not, the transaction aborts.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="build" aria-labelledby="build-h">
+    <div class="wrap build">
+      <div>
+        <h2 id="build-h" style="margin-bottom:16px">Build on the escrow package</h2>
+        <p>The rules live in a pure package with no coins and no banker. Every transition returns the exact amount your realm should move, so you can put milestone escrow behind a bounty board, a grants DAO or a hiring flow.</p>
+        <p><code>gno.land/p/nym-khanglvm001/escrow/v0</code></p>
+      </div>
+      <div class="code">
+        <pre><code id="snippet">import "gno.land/p/nym-khanglvm001/escrow/v0"
+
+v, err := escrow.NewVault(escrow.Params{
+    ID: 1, Title: "Port the docs site",
+    Funder: funder, Reviewers: panel, Quorum: 2,
+    Milestones: []escrow.Spec{
+        {"Draft", 1_000_000},
+        {"Ship", 2_000_000},
+    },
+    Now: time.Now(), Duration: 14 * 24 * time.Hour,
+})
+
+payout, err := v.Approve(reviewer, 0, time.Now())
+if payout &gt; 0 {
+    // quorum reached: send payout ugnot to v.Builder
+}</code></pre>
+        <span class="copy">
+          <button type="button" class="copy-button" command="--copy" commandfor="snippet" aria-label="Copy package example">
+            <svg class="icon cp" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon ok" aria-hidden="true"><use href="#i-check"/></svg>
+          </button>
+          <span class="tip" role="status"></span>
+        </span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Realm <code>gno.land/r/nym-khanglvm001/milestonevault</code></span>
+    <span>Built and tested against Gno v1.8.1-rc.1, the release Onyx runs</span>
+  </div>
+</footer>
+
+<script type="module">
+const NETS = {
+  onyx: { rpc: "https://rpc.onyx.testnets.gno.land:443", chainId: "onyx-1", web: "https://onyx.testnets.gno.land" },
+  local: { rpc: "http://127.0.0.1:26657", chainId: "dev", web: "http://127.0.0.1:8888" },
+};
+const PKG = new URLSearchParams(location.search).get("pkg") || "gno.land/r/nym-khanglvm001/milestonevault";
+const $ = (s) => document.querySelector(s);
+const CLOSED = new Set(["completed", "cancelled", "clawed back"]);
+let data = null;
+
+// ---------- settings ----------
+const saved = JSON.parse(localStorage.getItem("mvault") || "{}");
+const qs = new URLSearchParams(location.search);
+let netKey = qs.get("rpc") ? "custom" : qs.get("network") || saved.net || "onyx";
+let customRpc = qs.get("rpc") || saved.rpc || "";
+$("#net").value = netKey;
+$("#rpc").value = customRpc;
+$("#rpc").hidden = netKey !== "custom";
+
+function net() {
+  if (netKey === "custom") return { rpc: customRpc.replace(/\/$/, ""), chainId: "<chain-id>", web: "" };
+  return NETS[netKey];
+}
+
+// ---------- formatting ----------
+function gnot(u) {
+  const n = BigInt(u);
+  const neg = n < 0n, a = neg ? -n : n;
+  const frac = (a % 1000000n).toString().padStart(6, "0").replace(/0+$/, "");
+  return `${neg ? "-" : ""}${(a / 1000000n).toLocaleString("en-US")}${frac ? "." + frac : ""} GNOT`;
+}
+const pct = (p, t) => (t > 0 ? Math.min(100, Math.floor((p * 100) / t)) : 0);
+const short = (a) => (a ? `${a.slice(0, 8)}…${a.slice(-4)}` : "");
+function left(deadline, now) {
+  const s = deadline - now;
+  if (s <= 0) return "deadline passed";
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return d ? `${d}d ${h}h left` : h ? `${h}h ${m}m left` : `${m}m left`;
+}
+
+// ---------- dom helpers (chain data only ever goes through textContent) ----------
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v; else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
+  return el;
+}
+function icon(name, label) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icon");
+  if (label) { svg.setAttribute("role", "img"); svg.setAttribute("aria-label", label); }
+  else svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+const VAULT_STATE = {
+  open: ["unlock", "s-open"], active: ["loader", "s-active"], completed: ["check-circle", "s-completed"],
+  cancelled: ["x-circle", "s-closed"], "clawed back": ["undo", "s-closed"],
+};
+const MS_STATE = {
+  pending: ["circle", "s-pending"], "in review": ["clock", "s-review"], "revision requested": ["alert", "s-revision"],
+  released: ["check-circle", "s-released"], refunded: ["undo", "s-closed"],
+};
+function state(status, map) {
+  const [ic, cls] = map[status] || ["circle", "s-pending"];
+  return h("span", { class: `state ${cls}` }, icon(ic), status);
+}
+function meter(part, total, label) {
+  const p = pct(part, total);
+  return h("span", { class: "meter" },
+    h("span", { class: "track", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": p, "aria-label": label },
+      h("span", { class: "fill", style: `width:${p}%` })),
+    h("small", {}, `${p}%`));
+}
+
+// ---------- rpc ----------
+function b64(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))); }
+async function qrender(path) {
+  const url = `${net().rpc}/abci_query?path=${encodeURIComponent('"vm/qrender"')}&data=${encodeURIComponent(`"${b64(`${PKG}:${path}`)}"`)}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const body = await res.json();
+  const r = body?.result?.response?.ResponseBase;
+  if (!r) throw new Error("Unexpected RPC response");
+  if (r.Error) {
+    const err = new Error(/Data: (.+)/.exec(r.Log || "")?.[1] || "Query failed");
+    err.notDeployed = /InvalidPkgPath|not found|unknown package/i.test(r.Log || JSON.stringify(r.Error));
+    throw err;
+  }
+  return new TextDecoder().decode(Uint8Array.from(atob(r.Data || ""), (c) => c.charCodeAt(0)));
+}
+async function status() {
+  try {
+    const r = await fetch(`${net().rpc}/status`, { signal: AbortSignal.timeout(10000) }).then((x) => x.json());
+    return r.result;
+  } catch { return null; }
+}
+
+// ---------- rendering ----------
+function setStats(s, info) {
+  $("#st-locked").textContent = s ? gnot(s.escrowed) : "—";
+  $("#st-released").textContent = s ? gnot(s.released) : "—";
+  $("#st-refunded").textContent = s ? gnot(s.refunded) : "—";
+  $("#st-vaults").textContent = s ? String(s.vaults) : "—";
+  $("#st-chain").textContent = info
+    ? `${info.node_info.network} · block ${Number(info.sync_info.latest_block_height).toLocaleString("en-US")} · ${info.build_version || info.node_info.version}`
+    : net().rpc || "no RPC set";
+  const web = net().web;
+  for (const id of ["#gnoweb-link", "#hero-gnoweb"]) if (web) $(id).href = `${web}${PKG.replace(/^gno\.land/, "")}`;
+}
+
+function notice(title, text, action) {
+  return h("div", { class: "notice", role: "status" }, icon("plug"),
+    h("div", {}, h("strong", {}, title), h("p", {}, text), action || ""));
+}
+
+function renderList() {
+  if (!data) return; // keep any error notice on screen
+  const box = $("#list");
+  box.replaceChildren();
+  const f = document.querySelector('input[name="f"]:checked').value;
+  const rows = data.vaults.filter((v) => !f || (f === "closed" ? CLOSED.has(v.status) : v.status === f));
+  if (!rows.length) {
+    box.append(h("p", { class: "muted" }, data.vaults.length ? "No vaults in this state." : "No vaults yet. Create the first one from gnoweb or with the CLI."));
+    return;
+  }
+  const current = location.hash.match(/^#vault-(\d+)$/)?.[1];
+  const tbody = h("tbody");
+  for (const v of rows) {
+    const done = v.milestones.filter((m) => m.status === "released").length;
+    tbody.append(h("tr", { "aria-current": String(v.id) === current ? "true" : null },
+      h("th", { scope: "row" }, h("a", { href: `#vault-${v.id}` }, h("span", { class: "id" }, `#${v.id}`), v.title)),
+      h("td", { class: "r num", "data-label": "Escrowed" }, gnot(v.escrowed)),
+      h("td", { "data-label": "Paid out" }, meter(v.released, v.total, `${done} of ${v.milestones.length} milestones paid`)),
+      h("td", { "data-label": "State" }, state(v.status, VAULT_STATE)),
+      h("td", { class: "muted", "data-label": "Deadline" }, CLOSED.has(v.status) ? "closed" : left(v.deadline, data.now)),
+    ));
+  }
+  box.append(h("div", { class: "table-wrap", role: "region", "aria-labelledby": "tbl-cap", tabindex: 0 },
+    h("table", {},
+      h("caption", { id: "tbl-cap", class: "sr" }, "Vaults, newest first"),
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Vault"), h("th", { scope: "col", class: "r" }, "Escrowed"),
+        h("th", { scope: "col" }, "Paid out"), h("th", { scope: "col" }, "State"), h("th", { scope: "col" }, "Deadline"))),
+      tbody)));
+}
+
+function gnokey(fn, args) {
+  const q = (s) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(String(s)) ? String(s) : `'${String(s).replace(/'/g, `'\\''`)}'`);
+  return [`gnokey maketx call -pkgpath ${PKG} -func ${fn}`, ...args.map((a) => `-args ${q(a)}`),
+    `-gas-fee 100000ugnot -gas-wanted 60000000 -broadcast -chainid ${net().chainId} -remote ${net().rpc} <key>`].join(" ");
+}
+
+let cmdSeq = 0;
+function command(text, label) {
+  const id = `cmd-${++cmdSeq}`;
+  return h("div", { class: "cmd" }, h("pre", {}, h("code", { id }, text)),
+    h("span", { class: "copy" },
+      h("button", { type: "button", class: "copy-button", command: "--copy", commandfor: id, "aria-label": `Copy command: ${label}` },
+        (() => { const a = icon("copy"); a.classList.add("cp"); return a; })(),
+        (() => { const b = icon("check"); b.classList.add("ok"); return b; })()),
+      h("span", { class: "tip", role: "status" })));
+}
+
+function nextSteps(v) {
+  const out = [];
+  const cur = v.milestones[v.current - 1];
+  const expired = data.now > v.deadline;
+  if (v.status === "open") {
+    if (expired) out.push(["Funder", "Reclaim the full amount", gnokey("ClawbackExpired", [v.id])]);
+    else {
+      out.push([v.builder ? `Builder ${short(v.builder)}` : "Any builder", "Claim the vault", gnokey("ClaimVault", [v.id])]);
+      out.push(["Funder", "Cancel for a full refund", gnokey("CancelUnclaimed", [v.id])]);
+    }
+  } else if (v.status === "active" && cur) {
+    if ((cur.status === "pending" || cur.status === "revision requested") && !expired)
+      out.push(["Builder", `Submit proof for milestone ${cur.n}`, gnokey("SubmitMilestone", [v.id, cur.n, "<proof-url>"])]);
+    if (cur.status === "in review") {
+      out.push([`Reviewers, ${cur.approvals.length} of ${v.quorum}`, `Approve milestone ${cur.n}`, gnokey("ApproveMilestone", [v.id, cur.n])]);
+      out.push(["Reviewers", "Or ask for a revision", gnokey("RequestRevision", [v.id, cur.n, "<what to change>"])]);
+    }
+    if (expired) out.push(["Funder", "Reclaim unreleased funds once any review window ends", gnokey("ClawbackExpired", [v.id])]);
+  }
+  return out;
+}
+
+function renderDetail() {
+  const box = $("#detail");
+  const id = location.hash.match(/^#vault-(\d+)$/)?.[1];
+  const v = data?.vaults.find((x) => String(x.id) === id);
+  box.replaceChildren();
+  if (!v) return;
+  const closed = CLOSED.has(v.status);
+  const ms = h("ol", { class: "ms" }, v.milestones.map((m) => {
+    const [ic, cls] = MS_STATE[m.status] || ["circle", "s-pending"];
+    const proofOk = /^https?:\/\//.test(m.proof);
+    return h("li", {},
+      h("span", { class: cls }, icon(ic, m.status)),
+      h("span", { class: "title" }, `${m.n}. ${m.title}`),
+      h("span", { class: "amt" }, gnot(m.amount)),
+      h("span", { class: "sub" },
+        h("span", { class: cls }, m.status),
+        m.round > 1 ? h("span", {}, `round ${m.round}`) : null,
+        m.status === "in review" || m.status === "released" ? h("span", {}, `${m.approvals.length} of ${v.quorum} approvals`) : null,
+        m.proof ? (proofOk ? h("a", { href: m.proof, rel: "noopener noreferrer", target: "_blank" }, m.proof) : h("span", {}, m.proof)) : null),
+      m.status === "revision requested" && m.note ? h("span", { class: "note" }, m.note) : null);
+  }));
+  const steps = nextSteps(v);
+  const web = net().web;
+  box.append(h("article", { class: "detail", "aria-labelledby": "dv-title" },
+    h("header", {},
+      h("h3", { id: "dv-title" }, v.title),
+      h("div", { class: "facts" },
+        state(v.status, VAULT_STATE),
+        h("span", { class: "num" }, gnot(v.total)),
+        h("span", {}, closed ? "closed" : `${left(v.deadline, data.now)} · due ${new Date(v.deadline * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`),
+        web ? h("a", { href: `${web}${PKG.replace(/^gno\.land/, "")}:v/${v.id}` }, "Open on gnoweb") : null),
+      meter(v.released, v.total, "Share of the vault paid out")),
+    h("div", { class: "body" },
+      h("div", { class: "main" },
+        h("h4", {}, "Milestones"), ms,
+        steps.length ? [h("h4", {}, "Next steps"), h("div", { class: "steps" },
+          steps.map(([who, what, cmd]) => h("div", { class: "step" }, h("b", {}, `${who}: `), what, command(cmd, what))))] : null),
+      h("aside", {},
+        h("h4", {}, "People"),
+        h("dl", { class: "kv" },
+          h("dt", {}, "Funder"), h("dd", {}, v.funder),
+          h("dt", {}, "Builder"), h("dd", {}, v.builder || "unclaimed"),
+          h("dt", {}, `Reviewers, ${v.quorum} of ${v.reviewers.length}`), h("dd", {}, v.reviewers.map((r, i) => [i ? h("br") : null, r]))),
+        h("h4", {}, "Escrow audit"),
+        h("dl", { class: "kv" },
+          h("dt", {}, "Locked"), h("dd", {}, gnot(v.total)),
+          h("dt", {}, "Paid to builder"), h("dd", {}, gnot(v.released)),
+          h("dt", {}, "Refunded"), h("dd", {}, gnot(v.refunded)),
+          h("dt", {}, "Still escrowed"), h("dd", {}, gnot(v.escrowed))),
+        v.total === v.released + v.refunded + v.escrowed
+          ? h("p", { class: "audit" }, icon("shield"), "Locked equals paid plus refunded plus escrowed.")
+          : h("p", { class: "audit" }, icon("alert"), "Totals do not reconcile.")))));
+}
+
+async function load() {
+  $("#list").replaceChildren(h("p", { class: "muted" }, "Loading vaults…"));
+  if (!net().rpc) { setStats(null, null); $("#list").replaceChildren(notice("Set an RPC endpoint", "Enter the URL of a Gno.land RPC node.")); return; }
+  const [info, json] = await Promise.all([status(), qrender("json").then(JSON.parse).catch((e) => e)]);
+  if (json instanceof Error) {
+    data = null;
+    setStats(null, info);
+    $("#detail").replaceChildren();
+    const toLocal = netKey !== "local" ? h("button", { class: "btn small", type: "button" }, "Try local gnodev") : null;
+    toLocal?.addEventListener("click", () => switchNet("local"));
+    $("#list").replaceChildren(json.notDeployed
+      ? notice("MilestoneVault is not deployed on this network yet", `The node answered, but ${PKG} does not exist there.`, toLocal)
+      : notice("Could not reach the node", `${net().rpc} did not answer (${json.message}). Check the endpoint or start scripts/dev.sh for a local chain.`, toLocal));
+    return;
+  }
+  data = json;
+  setStats(json.stats, info);
+  renderList();
+  renderDetail();
+}
+
+function switchNet(key) {
+  netKey = key;
+  $("#net").value = key;
+  $("#rpc").hidden = key !== "custom";
+  localStorage.setItem("mvault", JSON.stringify({ net: netKey, rpc: customRpc }));
+  load();
+}
+
+$("#net").addEventListener("change", (e) => switchNet(e.target.value));
+$("#rpc").addEventListener("change", (e) => { customRpc = e.target.value.trim(); switchNet("custom"); });
+$("#filter").addEventListener("change", renderList);
+$("#refresh").addEventListener("click", load);
+addEventListener("hashchange", () => { renderList(); renderDetail(); if (location.hash.startsWith("#vault-")) $("#detail").scrollIntoView({ block: "start", behavior: "smooth" }); });
+
+// ---------- copy buttons (Invoker Commands with a click fallback) ----------
+const timers = new WeakMap();
+let lastMessage = "";
+function report(button, ok) {
+  const tip = button.nextElementSibling;
+  clearTimeout(timers.get(button));
+  button.removeAttribute("data-copied");
+  let message = ok ? "Copied" : "Copy failed";
+  if (message === lastMessage) message += "\u00A0";
+  lastMessage = message;
+  tip.textContent = "";
+  void button.offsetWidth;
+  if (ok) button.setAttribute("data-copied", "");
+  requestAnimationFrame(() => (tip.textContent = message));
+  timers.set(button, setTimeout(() => { button.removeAttribute("data-copied"); tip.textContent = ""; }, 2000));
+}
+async function copy(button, target) {
+  const text = target.innerText.trim();
+  if (!text) return;
+  try { await navigator.clipboard.writeText(text); report(button, true); }
+  catch { report(button, false); }
+}
+if ("CommandEvent" in window) {
+  document.addEventListener("command", (e) => { if (e.command === "--copy") copy(e.source, e.target); }, true);
+} else {
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented) return;
+    const b = e.target.closest('button[command="--copy"]');
+    const t = b && document.getElementById(b.getAttribute("commandfor"));
+    if (t) copy(b, t);
+  });
+}
+
+load();
+</script>
+</body>
+</html>
