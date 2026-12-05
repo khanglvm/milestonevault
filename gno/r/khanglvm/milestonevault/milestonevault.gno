@@ -116,7 +116,7 @@ func CreateVault(cur realm, title, builder, reviewers string, quorum int, milest
 // ClaimVault makes the caller the builder of an open vault. If the vault was
 // created with a builder, only that address can claim it.
 func ClaimVault(cur realm, id int) {
-	noCoins()
+	noCoins(cur.Previous().IsUserCall())
 	v := mustGet(id)
 	caller := cur.Previous().Address()
 	must(v.Claim(caller, time.Now()))
@@ -128,7 +128,7 @@ func ClaimVault(cur realm, id int) {
 // milestone and opens review. Resubmitting after a revision request starts a
 // new round with a fresh tally.
 func SubmitMilestone(cur realm, id, milestone int, proof string) {
-	noCoins()
+	noCoins(cur.Previous().IsUserCall())
 	v := mustGet(id)
 	must(v.Submit(cur.Previous().Address(), milestone-1, proof, time.Now()))
 	settle(0, cur, v)
@@ -138,7 +138,7 @@ func SubmitMilestone(cur realm, id, milestone int, proof string) {
 // ApproveMilestone records the caller's approval. The vote that reaches the
 // quorum pays the milestone to the builder in the same transaction.
 func ApproveMilestone(cur realm, id, milestone int) {
-	noCoins()
+	noCoins(cur.Previous().IsUserCall())
 	v := mustGet(id)
 	caller := cur.Previous().Address()
 	payout, err := v.Approve(caller, milestone-1, time.Now())
@@ -161,7 +161,7 @@ func ApproveMilestone(cur realm, id, milestone int) {
 // RequestRevision sends the current submission back to the builder with a
 // note and clears the approvals collected so far.
 func RequestRevision(cur realm, id, milestone int, note string) {
-	noCoins()
+	noCoins(cur.Previous().IsUserCall())
 	v := mustGet(id)
 	must(v.RequestRevision(cur.Previous().Address(), milestone-1, note, time.Now()))
 	settle(0, cur, v)
@@ -172,7 +172,7 @@ func RequestRevision(cur realm, id, milestone int, note string) {
 // deadline has passed. A milestone submitted before the deadline keeps a
 // 72-hour review window first.
 func ClawbackExpired(cur realm, id int) {
-	noCoins()
+	noCoins(cur.Previous().IsUserCall())
 	v := mustGet(id)
 	refund, err := v.Clawback(cur.Previous().Address(), time.Now())
 	must(err)
@@ -185,7 +185,7 @@ func ClawbackExpired(cur realm, id int) {
 // CancelUnclaimed refunds the whole vault to the funder while nobody has
 // claimed it yet.
 func CancelUnclaimed(cur realm, id int) {
-	noCoins()
+	noCoins(cur.Previous().IsUserCall())
 	v := mustGet(id)
 	refund, err := v.Cancel(cur.Previous().Address(), time.Now())
 	must(err)
@@ -230,8 +230,11 @@ func settle(_ int, rlm realm, v *escrow.Vault) {
 	}
 }
 
-func noCoins() {
-	if len(unsafe.OriginSend()) > 0 {
+// noCoins rejects coins attached to a direct user call, so nobody loses funds
+// by adding -send by mistake. For calls from another realm the envelope
+// belongs to that realm's own call, so it is not this function's business.
+func noCoins(userCall bool) {
+	if userCall && len(unsafe.OriginSend()) > 0 {
 		panic(ErrNoCoins)
 	}
 }

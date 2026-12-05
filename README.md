@@ -246,7 +246,7 @@ The realm tests move real coins through the test banker. They check the realm ba
 - Milestones are delivered in order. That keeps one milestone in review at a time, which makes the deadline and grace rules simple to reason about.
 - One revision request clears all votes. Reviewers then vote on the same version of the work.
 - The deadline instant still counts as on time. Clawback opens strictly after it.
-- Functions other than `CreateVault` reject attached coins, so nobody loses funds by adding `-send` by mistake.
+- Functions other than `CreateVault` reject coins attached to a direct user call, so nobody loses funds by adding `-send` by mistake.
 - Amounts are int64 ugnot everywhere, with overflow checks on every sum and no floating point.
 
 ## Verified against Onyx
