@@ -6,10 +6,13 @@ It has two parts. A pure package, `gno.land/p/nym-khanglvm001/escrow/v0`, holds 
 
 | | |
 |---|---|
+| Demo walkthrough | [Watch the 60-second walkthrough (MP4)](https://khanglvm.github.io/milestonevault/docs/demo-walkthrough.mp4) ([repo copy](docs/demo-walkthrough.mp4)) |
+| Live web inspector | https://khanglvm.github.io/milestonevault/ |
 | Realm on Onyx | https://onyx.testnets.gno.land/r/nym-khanglvm001/milestonevault |
 | Package on Onyx | https://onyx.testnets.gno.land/p/nym-khanglvm001/escrow/v0 |
 | Chain | Onyx testnet, `onyx-1`, running Gno `v1.8.1-rc.1` (commit `296f29ac3`) |
-| Tests | 28 passing (`gno test ./...` in `gno/`) |
+| Tests | 29/29 passing (`gno test -v ./...` in `gno/`: 16 package, 13 realm) |
+| Security audit | CrossCheck Grade A (0 findings; bounded `renderUser` traversal and checked `int64` escrow sums) |
 
 > [!NOTE]
 > Onyx deployment status: the code is verified end to end on a local gnodev chain and the deploy script is ready. The Onyx faucet asks for a reCAPTCHA and a GitHub login, so a person has to request the drip. The links above go live once `scripts/deploy-onyx.sh` runs with a funded deployer key.
@@ -84,7 +87,7 @@ gno/
   r/khanglvm/milestonevault/           gno.land/r/nym-khanglvm001/milestonevault
     milestonevault.gno                 public functions, banker custody, events
     render.gno                         gnoweb pages and JSON routes
-    milestonevault_test.gno            12 tests
+    milestonevault_test.gno            13 tests
 cli/mvault.mjs                         inspector CLI and gnokey command builder
 web/index.html                         static inspector page that reads the chain from the browser
 scripts/
@@ -92,7 +95,9 @@ scripts/
   dev.sh                               local gnodev with the demo keys funded
   seed.sh                              two demo vaults through real transactions
   deploy-onyx.sh                       name registration, deploy, wait for activation, seed
-docs/DEMO.md                           demo video script
+docs/
+  DEMO.md                              demo video script
+  demo-walkthrough.mp4                 60-second 720p30 walkthrough video
 ```
 
 The folders are named after the GitHub handle. The on-chain namespace is `nym-khanglvm001` because Onyx only lets users self-register names shaped like `nym-<letters><3 digits>`; a plain `khanglvm` would need a GovDAO vote.
@@ -234,11 +239,11 @@ Open `web/index.html` directly in a browser. It queries the RPC node from the pa
 
 ## Tests
 
-`gno test ./...` runs 28 tests: 16 for the package and 12 for the realm.
+`gno test -v ./...` runs 29 tests: 16 for the package and 13 for the realm. All 29 pass, and the repository scores Grade A under CrossCheck with 0 findings after bounding `renderUser` vault traversal (`pageSize = 20`, `userScanLimit = 200`) and guarding escrow coin accumulations against `int64` overflow.
 
 The package tests cover input parsing (zero, negative, signed, decimal and overflowing amounts, duplicate and invalid reviewers), every validation rule in `NewVault`, the full quorum path with double-vote and double-release checks, delivery order, revision rounds, authorization for every role, unanimous and single-reviewer quorums, deadline edges (the deadline instant still counts as on time), clawback after partial delivery, the review grace window, cancellation, render helpers near the int64 limit, and a randomized run of 25 vaults with 40 random calls each from random actors that checks conservation after every step.
 
-The realm tests move real coins through the test banker. They check the realm balance after each deposit, exact payouts to the builder and refunds to the funder, rejection of short, long, wrong-denomination and multi-denomination deposits, rejection of `CreateVault` from another realm, coins sent with non-payable calls, unauthorized callers on every function, isolation between vaults, the grace window with late reviews still paying on-time work, and the rendered pages, including escaping of hostile titles and unsafe proof links.
+The realm tests move real coins through the test banker. They check the realm balance after each deposit, exact payouts to the builder and refunds to the funder, rejection of short, long, wrong-denomination and multi-denomination deposits, rejection of `CreateVault` from another realm, coins sent with non-payable calls, unauthorized callers on every function, isolation between vaults, the grace window with late reviews still paying on-time work, bounded `renderUser` traversal (`TestRenderUserBounded`), and the rendered pages, including escaping of hostile titles and unsafe proof links.
 
 ## Design decisions
 
