@@ -7,6 +7,7 @@ It has two parts. A pure package, `gno.land/p/nym-khanglvm001/escrow/v0`, holds 
 | | |
 |---|---|
 | Demo walkthrough | [Watch the 60-second walkthrough (MP4)](https://khanglvm.github.io/milestonevault/docs/demo-walkthrough.mp4) ([repo copy](docs/demo-walkthrough.mp4)) |
+| Demo film | 60-second demo film (YouTube): https://youtu.be/b11A89lyekg |
 | Live web inspector | https://khanglvm.github.io/milestonevault/ |
 | Realm on Onyx | https://onyx.testnets.gno.land/r/nym-khanglvm001/milestonevault |
 | Package on Onyx | https://onyx.testnets.gno.land/p/nym-khanglvm001/escrow/v0 |
