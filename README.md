@@ -15,8 +15,19 @@ It has two parts. A pure package, `gno.land/p/nym-khanglvm001/escrow/v0`, holds 
 | Tests | 29/29 passing (`gno test -v ./...` in `gno/`: 16 package, 13 realm) |
 | Security audit | CrossCheck Grade A (0 findings; bounded `renderUser` traversal and checked `int64` escrow sums) |
 
-> [!NOTE]
-> Onyx deployment status: the code is verified end to end on a local gnodev chain and the deploy script is ready. The Onyx faucet asks for a reCAPTCHA and a GitHub login, so a person has to request the drip. The links above go live once `scripts/deploy-onyx.sh` runs with a funded deployer key.
+## Live deployment on Onyx
+
+Deployed on `onyx-1` under namespace `nym-khanglvm001` (deployer `g1d74q3dqmwysvyev0qdu9flf8gtwl06ylyvyg9w`):
+
+| Step | Height | Transaction hash |
+|---|---:|---|
+| Register `nym-khanglvm001` | 1751425 | `cD53VPd/CI/PNPVgPlTCM3yC1vU+TNPzZfEuhfjkrzU=` |
+| Deploy `gno.land/p/nym-khanglvm001/escrow/v0` | 1751427 | `yh17Kf+Ybdn5ApR3N706YyR1ZAX5zzNsow+0X/BpZk4=` |
+| Deploy `gno.land/r/nym-khanglvm001/milestonevault` | 1751435 | `X1U8BzFnoj6bFEyA1tY5/2nYuNk1Bkn5MqWVPtmoznc=` |
+| Seed Vault #1 (open bounty, 0.5 GNOT) | 1751450 | `ZMCQkyUBVq9K5cL8JVRcN/DTKWD9p6jbBlGO+RMrSLk=` |
+| Seed Vault #2 (active review, 0.5 GNOT; milestone 1 paid) | 1751451 | `tHYbd+4xQzrjAWi2g84cfwQeVjvRWpw08MI5r0DC2NU=` |
+
+Live state on https://onyx.testnets.gno.land/r/nym-khanglvm001/milestonevault: 0.85 GNOT locked across 2 vaults, 0.15 GNOT paid to builders, and 0 GNOT refunded. CrossCheck Grade A attestation #2 (`50f7f12982f1b53b9006996daf2214ba1e77c9d9f20b24c58a3568045eef8df4`) is recorded on chain at https://onyx.testnets.gno.land/r/nym-khanglvm001/crosscheck:report/2 (height 1751492, tx `8G0b6iOZQagai7Ky4Yj1yW1eawEyMH2QyqxO6RLmAz0=`).
 
 ## Why
 
