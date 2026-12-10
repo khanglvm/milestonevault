@@ -153,7 +153,11 @@ func Waterfall(v *Vault) string {
 	b.WriteString("|---|---|---:|---|---|\n")
 	var cum int64
 	for i, m := range v.Milestones {
-		cum += m.Amount
+		if m.Amount > 0 && cum <= maxInt64-m.Amount {
+			cum += m.Amount
+		} else {
+			cum = maxInt64
+		}
 		b.WriteString("| " + strconv.Itoa(i+1) + " | " + sanitize.TableCell(m.Title) + " | " +
 			FormatGNOT(m.Amount) + " | `" + ProgressBar(cum, v.Total, 10) + "` | " + m.Status.Badge() + " |\n")
 	}

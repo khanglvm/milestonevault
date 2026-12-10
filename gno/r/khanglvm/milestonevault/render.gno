@@ -12,7 +12,10 @@ import (
 	"gno.land/p/nym-khanglvm001/escrow/v0"
 )
 
-const pageSize = 20
+const (
+	pageSize      = 20
+	userScanLimit = 200
+)
 
 // Render serves the gnoweb pages:
 //
@@ -289,8 +292,14 @@ func renderUser(a address) string {
 	b.WriteString("# Vaults for " + escrow.ShortAddr(a) + "\n\n")
 	now := time.Now()
 	var review, mine strings.Builder
-	nReview, nMine := 0, 0
+	nReview, nMine, scanned := 0, 0, 0
+	truncated := false
 	vaults.ReverseIterate("", "", func(_ string, raw any) bool {
+		if nMine >= pageSize || scanned >= userScanLimit {
+			truncated = true
+			return true
+		}
+		scanned++
 		v := raw.(*escrow.Vault)
 		role := []string{}
 		if v.Funder == a {
@@ -328,6 +337,10 @@ func renderUser(a address) string {
 	} else {
 		b.WriteString("| Vault | Escrowed | Progress | State | Deadline | Role |\n|---|---:|---|---|---|---|\n")
 		b.WriteString(mine.String())
+	}
+	if truncated {
+		b.WriteString("\nShowing up to " + strconv.Itoa(pageSize) + " matches from the latest " +
+			strconv.Itoa(userScanLimit) + " vaults. Older vaults stay reachable at `" + link("v/<id>") + "`.\n")
 	}
 	return b.String()
 }

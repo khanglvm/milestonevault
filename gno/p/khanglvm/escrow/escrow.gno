@@ -466,7 +466,11 @@ func (v *Vault) Approve(caller address, idx int, now time.Time) (int64, error) {
 	}
 	m.Status = MilestoneReleased
 	m.SettledAt = now
-	v.Released += m.Amount
+	nextReleased, err := safeAdd(v.Released, m.Amount)
+	if err != nil {
+		return 0, err
+	}
+	v.Released = nextReleased
 	if v.CurrentIndex() == -1 {
 		v.Status = VaultCompleted
 		v.ClosedAt = now
@@ -543,6 +547,13 @@ func (v *Vault) Cancel(caller address, now time.Time) (int64, error) {
 	return refund, nil
 }
 
+func safeAdd(a, b int64) (int64, error) {
+	if a < 0 || b < 0 || a > maxInt64-b {
+		return 0, ErrOverflow
+	}
+	return a + b, nil
+}
+
 func (v *Vault) refundRemaining(now time.Time) int64 {
 	refund := v.Escrowed()
 	for _, m := range v.Milestones {
@@ -551,7 +562,11 @@ func (v *Vault) refundRemaining(now time.Time) int64 {
 			m.SettledAt = now
 		}
 	}
-	v.Refunded += refund
+	nextRefunded, err := safeAdd(v.Refunded, refund)
+	if err != nil {
+		panic(err.Error())
+	}
+	v.Refunded = nextRefunded
 	v.ClosedAt = now
 	return refund
 }
@@ -564,15 +579,25 @@ func (v *Vault) CheckInvariants() error {
 		if m.Amount <= 0 {
 			return errors.New("invariant: non-positive milestone amount")
 		}
-		sum += m.Amount
+		var err error
+		sum, err = safeAdd(sum, m.Amount)
+		if err != nil {
+			return errors.New("invariant: milestone sum overflows int64")
+		}
 		switch m.Status {
 		case MilestoneReleased:
-			released += m.Amount
+			released, err = safeAdd(released, m.Amount)
+			if err != nil {
+				return errors.New("invariant: released sum overflows int64")
+			}
 			if len(m.Approvals) < v.Quorum {
 				return errors.New("invariant: released without quorum")
 			}
 		case MilestoneRefunded:
-			refunded += m.Amount
+			refunded, err = safeAdd(refunded, m.Amount)
+			if err != nil {
+				return errors.New("invariant: refunded sum overflows int64")
+			}
 		default:
 			if len(m.Approvals) >= v.Quorum {
 				return errors.New("invariant: quorum reached but not released")

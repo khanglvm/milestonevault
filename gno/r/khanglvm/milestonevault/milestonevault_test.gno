@@ -3,6 +3,7 @@ package milestonevault
 import (
 	"chain"
 	"chain/banker"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -413,4 +414,20 @@ func TestRender(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(Render("v/9"), "Vault not found"), "missing vault")
 	uassert.True(t, strings.Contains(Render("guide"), "gnokey maketx call"), "guide")
 	uassert.True(t, strings.Contains(Render("nope"), "Page not found"), "404")
+}
+
+func TestRenderUserBounded(cur realm, t *testing.T) {
+	reset()
+	testing.SetRealm(testing.NewUserRealm(alice))
+	total := pageSize + 3
+	for i := 0; i < total; i++ {
+		fund(0, cur, alice, "", 1, "Ship=10", 10, 24)
+	}
+
+	out := Render("u/" + alice.String())
+	uassert.True(t, strings.Contains(out, "#"+strconv.Itoa(total)+" "), "newest vault shown")
+	uassert.True(t, strings.Contains(out, "#4 "), "20th newest vault shown")
+	uassert.False(t, strings.Contains(out, "[#3 "), "older vault beyond pageSize omitted")
+	uassert.False(t, strings.Contains(out, "[#1 "), "oldest vault omitted")
+	uassert.True(t, strings.Contains(out, "Showing up to 20 matches"), "pagination notice shown")
 }
